@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Финансовая модель — Mastermind</title>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --accent:#2563eb;
+  --accent-light:#eff6ff;
+  --red:#e02020;
+  --bg:#ffffff;
+  --bg2:#f7f8fa;
+  --bg3:#f0f2f5;
+  --border:#e2e5ea;
+  --border2:#c8cdd6;
+  --text:#1a1a1a;
+  --text2:#5a6170;
+  --text3:#9aa0ac;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,sans-serif;background:var(--bg2);color:var(--text);min-height:100vh;font-size:13px}
+input[type=range]{accent-color:var(--accent);cursor:pointer;height:3px;width:100%}
+input[type=number]{outline:none}
+input[type=number]:focus{border-color:var(--accent)!important;background:#fff!important}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px}
+
+/* HEADER */
+.header{
+  display:flex;align-items:center;gap:14px;
+  padding:12px 24px;
+  background:#fff;
+  border-bottom:1px solid var(--border);
+  position:sticky;top:0;z-index:100;
+  box-shadow:0 1px 4px rgba(0,0,0,.06);
+}
+.header-logo{height:38px;object-fit:contain}
+.header-divider{width:1px;height:30px;background:var(--border)}
+.header-info{flex:1}
+.header-title{font-size:14px;font-weight:700;color:var(--text);letter-spacing:-.01em}
+.header-sub{font-size:11px;color:var(--text3);margin-top:1px}
+
+/* PERIOD SWITCH */
+.period-wrap{display:flex;border:1px solid var(--border2);border-radius:8px;overflow:hidden}
+.period-btn{
+  padding:6px 16px;font-size:12px;font-weight:600;
+  border:none;background:transparent;color:var(--text2);
+  cursor:pointer;font-family:inherit;transition:all .15s;
+}
+.period-btn.active{background:var(--accent);color:#fff}
+
+/* SAVE BTN */
+.save-btn{
+  padding:6px 14px;font-size:12px;font-weight:600;
+  border:1px solid var(--border2);border-radius:8px;
+  background:#fff;color:var(--text);cursor:pointer;
+  font-family:inherit;transition:all .2s;white-space:nowrap;
+}
+.save-btn:hover{border-color:var(--accent);color:var(--accent)}
+.save-btn.saved{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+/* LAYOUT */
+.layout{display:grid;grid-template-columns:400px 1fr;min-height:calc(100vh - 63px)}
+.left{background:#fff;border-right:1px solid var(--border);overflow-y:auto;padding:16px}
+.right{overflow-y:auto;padding:16px;background:var(--bg2)}
+@media(max-width:900px){.layout{grid-template-columns:1fr}}
+
+/* SECTIONS */
+.sec{
+  font-size:10px;font-weight:700;color:var(--accent);
+  text-transform:uppercase;letter-spacing:.08em;
+  margin:18px 0 8px;display:flex;align-items:center;gap:6px;
+}
+.sec::after{content:'';flex:1;height:.5px;background:var(--border)}
+.sec:first-child{margin-top:0}
+
+/* FIELDS */
+.row{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.lbl{font-size:11px;color:var(--text2);flex:1;line-height:1.3}
+.ni{
+  width:130px;min-width:100px;
+  border:1px solid var(--border);border-radius:6px;
+  padding:4px 8px;font-size:12px;
+  background:var(--bg2);color:var(--text);text-align:right;
+  font-family:inherit;
+}
+.ni:focus{background:#fff}
+.sv{font-size:11px;color:var(--accent);font-weight:700;min-width:38px;text-align:right}
+.cv{font-size:11px;color:#dc2626;font-weight:500;min-width:82px;text-align:right}
+.rub{font-size:11px;color:var(--text3)}
+
+/* SLIDER ROW */
+.sr-wrap{margin-bottom:6px}
+.sr-head{display:flex;align-items:center;gap:6px;margin-bottom:3px}
+.sr-lbl{font-size:11px;color:var(--text2);flex:1;line-height:1.3}
+
+/* DASH CARDS */
+.cc{background:#fff;border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px}
+.ct{font-size:12px;font-weight:700;color:var(--text);margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.ct-line{width:3px;height:14px;border-radius:2px;background:var(--accent);flex-shrink:0}
+
+/* KPI */
+.kg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.kc{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+.kl{font-size:10px;color:var(--text3);margin-bottom:4px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.kv{font-size:17px;font-weight:800;color:var(--text);letter-spacing:-.02em}
+.ks{font-size:10px;color:var(--text3);margin-top:3px}
+
+/* P&L */
+.pl{display:flex;justify-content:space-between;font-size:12px;color:var(--text2);padding:4px 0;border-bottom:.5px solid var(--border)}
+.plb{font-weight:700;font-size:13px;color:var(--text);border-bottom:none;padding-top:6px;margin-top:3px;border-top:1.5px solid var(--border2)}
+
+/* BARS */
+.bw{margin-bottom:7px}
+
+/* TABLE */
+.dtable{width:100%;border-collapse:collapse;font-size:12px}
+.dtable th{padding:4px 6px;font-size:10px;font-weight:700;color:var(--text3);border-bottom:1.5px solid var(--border2);text-transform:uppercase;letter-spacing:.04em}
+.dtable th:first-child{text-align:left}
+.dtable th:not(:first-child){text-align:right}
+.dtable td{padding:6px 6px;border-bottom:.5px solid var(--border)}
+.dtable td:first-child{text-align:left;color:var(--text)}
+.dtable td:not(:first-child){text-align:right}
+.dtable tr:last-child td{border-bottom:none}
+.dtable tr:nth-child(even) td{background:var(--bg2)}
+
+/* FOOTER */
+.footer{text-align:center;font-size:11px;color:var(--text3);padding:12px;border-top:1px solid var(--border);background:#fff}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const {useState,useEffect,useRef,useCallback,createElement:h}=React;
+const GP="#16a34a", RP="#dc2626";
+
+const DEFAULTS={
+  period:"month",nds:3,
+  rev_events:16000000,rev_tents:0,
+  cost_tents:0,pct_org:70,fot_sales:350000,pct_bonus:2,
+  fot_comm:180000,pct_comm_other:0.5,
+  a_rent:95000,a_util:0,a_sw:60000,a_bank:32000,
+  a_repair:0,a_security:0,a_acc:120000,
+  a_ndfl:68827,a_ins:200000,a_naimix:20000,
+  a_fin:64500,a_fot_adm:200000,a_hr:280000,a_train:500000,
+  pct_var_adm:2,pct_unexp:0,
+  b_interest:0,pct_tax:1,b_usn:200000
+};
+
+function loadURL(){
+  try{const p=new URLSearchParams(window.location.search).get("d");if(!p)return null;return JSON.parse(atob(decodeURIComponent(p)));}
+  catch(e){return null;}
+}
+
+function fmt(n,s){
+  if(n===undefined||n===null)return"—";
+  const a=Math.abs(n);const sign=n<0?"−":"";
+  if(a>=1e6)return sign+(a/1e6).toFixed(s?1:2)+" млн ₽";
+  if(a>=1e3)return sign+(Math.round(a/100)/10).toFixed(1)+" тыс ₽";
+  return sign+Math.round(a).toLocaleString("ru-RU")+" ₽";
+}
+function fp(n){return(+n||0).toFixed(1)+"%";}
+
+function NR({label,value,onChange}){
+  const [editing,setEditing]=React.useState(false);
+  const [raw,setRaw]=React.useState(String(value||""));
+  React.useEffect(()=>{if(!editing)setRaw(String(value||""));},[value,editing]);
+  const display=editing?raw:(value?Math.round(value).toLocaleString("ru-RU"):"");
+  return h("div",{className:"row"},
+    h("span",{className:"lbl"},label),
+    h("input",{type:"text",inputMode:"numeric",className:"ni",
+      value:display,placeholder:"0",
+      onFocus:()=>{setEditing(true);setRaw(value?String(Math.round(value)):"");},
+      onChange:e=>{const v=e.target.value.replace(/\s/g,"").replace(",",".");setRaw(v);onChange(parseFloat(v)||0);},
+      onBlur:()=>setEditing(false)
+    }),
+    h("span",{className:"rub"},"₽"));
+}
+function SR({label,value,onChange,max,cv}){
+  return h("div",{className:"sr-wrap"},
+    h("div",{className:"sr-head"},
+      h("span",{className:"sr-lbl"},label),
+      h("span",{className:"sv"},fp(value)),
+      cv!==undefined&&h("span",{className:"cv"},fmt(cv,true))
+    ),
+    h("input",{type:"range",min:0,max:max||30,step:0.5,value:value,
+      onChange:e=>onChange(parseFloat(e.target.value)),style:{marginBottom:4}}));
+}
+function PLR({label,value,bold,indent}){
+  const neg=typeof value==="number"&&value<0;
+  return h("div",{className:"pl"+(bold?" plb":""),style:{paddingLeft:indent?14:0}},
+    h("span",null,label),
+    h("span",{style:{
+      color:bold?(typeof value==="number"?(value>=0?GP:RP):"var(--text)"):(neg?RP:"var(--text2)"),
+      fontWeight:bold?700:400,fontVariantNumeric:"tabular-nums"
+    }},typeof value==="string"?value:fmt(value)));
+}
+function WFB({label,value,color,maxV}){
+  return h("div",{className:"bw"},
+    h("div",{style:{display:"flex",justifyContent:"space-between",fontSize:11,color:"var(--text2)",marginBottom:3}},
+      h("span",null,label),
+      h("span",{style:{fontWeight:600,color,fontVariantNumeric:"tabular-nums"}},fmt(value,true))
+    ),
+    h("div",{style:{height:5,background:"var(--bg3)",borderRadius:3,overflow:"hidden"}},
+      h("div",{style:{
+        width:Math.round(Math.min(Math.abs(value)/Math.max(maxV,1)*100,100))+"%",
+        height:"100%",background:color,borderRadius:3,transition:"width .3s"
+      }})));
+}
+function DonutChart({data,centerLabel}){
+  const ref=useRef();const ch=useRef();
+  useEffect(()=>{
+    if(!ref.current)return;
+    if(ch.current)ch.current.destroy();
+    const total=data.reduce((s,d)=>s+d.value,0);
+    if(total<=0)return;
+    ch.current=new Chart(ref.current,{
+      type:"doughnut",
+      data:{
+        labels:data.map(d=>d.label),
+        datasets:[{data:data.map(d=>d.value),backgroundColor:data.map(d=>d.color),borderWidth:2,borderColor:"#fff"}]
+      },
+      options:{responsive:true,maintainAspectRatio:false,cutout:"65%",
+        plugins:{legend:{display:false},
+          tooltip:{callbacks:{label:ctx=>{const p=(ctx.raw/total*100).toFixed(1);return ctx.label+": "+fmt(ctx.raw,true)+" ("+p+"%)"}}}}}
+    });
+    return()=>{if(ch.current)ch.current.destroy();};
+  },[data]);
+  const total=data.reduce((s,d)=>s+d.value,0);
+  return h("div",{style:{position:"relative",height:150}},
+    h("canvas",{ref}),
+    h("div",{style:{position:"absolute",top:"50%",left:"50%",transform:"translate(-50%,-50%)",textAlign:"center",pointerEvents:"none"}},
+      h("div",{style:{fontSize:10,color:"var(--text3)"}},centerLabel||""),
+      h("div",{style:{fontSize:13,fontWeight:800,color:"var(--text)"}},fmt(total,true))));
+}
+
+function badgeStyle(val,base){
+  const m=base?val/base*100:0;
+  if(m>=20)return{background:"#dcfce7",color:"#16a34a",padding:"1px 7px",borderRadius:5,fontSize:10,fontWeight:700,display:"inline-block"};
+  if(m>=5)return{background:"#fef9c3",color:"#a16207",padding:"1px 7px",borderRadius:5,fontSize:10,fontWeight:700,display:"inline-block"};
+  return{background:"#fee2e2",color:"#dc2626",padding:"1px 7px",borderRadius:5,fontSize:10,fontWeight:700,display:"inline-block"};
+}
+
+function App(){
+  const saved=loadURL()||{};
+  const D=k=>saved[k]!==undefined?saved[k]:DEFAULTS[k];
+  const [period,setPeriod]=useState(D("period"));
+  const [nds,setNds]=useState(D("nds"));
+  const [rev_events,setRevEvents]=useState(D("rev_events"));
+  const [rev_tents,setRevTents]=useState(D("rev_tents"));
+  const [cost_tents,setCostTents]=useState(D("cost_tents"));
+  const [pct_org,setPctOrg]=useState(D("pct_org"));
+  const [fot_sales,setFotSales]=useState(D("fot_sales"));
+  const [pct_bonus,setPctBonus]=useState(D("pct_bonus"));
+  const [fot_comm,setFotComm]=useState(D("fot_comm"));
+  const [pct_comm_other,setPctCommOther]=useState(D("pct_comm_other"));
+  const [a_rent,setARent]=useState(D("a_rent"));
+  const [a_util,setAUtil]=useState(D("a_util"));
+  const [a_sw,setASw]=useState(D("a_sw"));
+  const [a_bank,setABank]=useState(D("a_bank"));
+  const [a_repair,setARepair]=useState(D("a_repair"));
+  const [a_security,setASecurity]=useState(D("a_security"));
+  const [a_acc,setAAcc]=useState(D("a_acc"));
+  const [a_ndfl,setANdfl]=useState(D("a_ndfl"));
+  const [a_ins,setAIns]=useState(D("a_ins"));
+  const [a_naimix,setANaimix]=useState(D("a_naimix"));
+  const [a_fin,setAFin]=useState(D("a_fin"));
+  const [a_fot_adm,setAFotAdm]=useState(D("a_fot_adm"));
+  const [a_hr,setAHr]=useState(D("a_hr"));
+  const [a_train,setATrain]=useState(D("a_train"));
+  const [pct_var_adm,setPctVarAdm]=useState(D("pct_var_adm"));
+  const [pct_unexp,setPctUnexp]=useState(D("pct_unexp"));
+  const [b_interest,setBInterest]=useState(D("b_interest"));
+  const [pct_tax,setPctTax]=useState(D("pct_tax"));
+  const [b_usn,setBUsn]=useState(D("b_usn"));
+  const [copied,setCopied]=useState(false);
+
+  const K=period==="year"?12:1;
+
+  const rev_ev=rev_events*K, rev_te=rev_tents*K, rev_total=rev_ev+rev_te;
+  const nds_amt=rev_total*nds/100, rev_nonds=rev_total-nds_amt;
+  const c_tents=cost_tents*K, c_org=rev_ev*pct_org/100;
+  const c_fot_sales=fot_sales*K, c_bonus=rev_ev*pct_bonus/100;
+  const direct=c_tents+c_org+c_fot_sales+c_bonus;
+  const c_fot_comm=fot_comm*K, c_comm_other=rev_total*pct_comm_other/100;
+  const comm=c_fot_comm+c_comm_other;
+  const admFixed=(a_rent+a_util+a_sw+a_bank+a_repair+a_security+a_acc+a_ndfl+a_ins+a_naimix+a_fin+a_fot_adm+a_hr+a_train)*K;
+  const admVar=rev_total*pct_var_adm/100, admUnexp=rev_total*pct_unexp/100;
+  const adm_total=admFixed+admVar+admUnexp;
+  const c_interest=b_interest*K, c_tax=rev_total*pct_tax/100, c_usn=b_usn*K;
+  const below=c_interest+c_tax+c_usn;
+  const grossProfit=rev_nonds-direct;
+  const grossMargin=rev_nonds?grossProfit/rev_nonds*100:0;
+  const opProfit=grossProfit-comm-adm_total;
+  const opMargin=rev_nonds?opProfit/rev_nonds*100:0;
+  const netProfit=opProfit-below;
+  const netMargin=rev_nonds?netProfit/rev_nonds*100:0;
+
+  const sh_ev=rev_total?rev_ev/rev_total:0, sh_te=rev_total?rev_te/rev_total:0;
+  const shared=comm+adm_total;
+  const ev_gross=rev_ev-nds_amt*sh_ev-c_org-c_fot_sales*sh_ev-c_bonus;
+  const te_gross=rev_te-nds_amt*sh_te-c_tents-c_fot_sales*sh_te;
+  const ev_net=ev_gross-shared*sh_ev-below*sh_ev;
+  const te_net=te_gross-shared*sh_te-below*sh_te;
+
+  const costStruct=[
+    {label:"НДС",value:nds_amt,color:"#94a3b8"},
+    {label:"Прямые",value:direct,color:"#2563eb"},
+    {label:"Коммерческие",value:comm,color:"#7c3aed"},
+    {label:"Адм. постоянные",value:admFixed,color:"#0891b2"},
+    {label:"Адм. переменные",value:admVar,color:"#059669"},
+    {label:"Непредвиденные",value:admUnexp,color:"#d97706"},
+    {label:"Ниже ОП",value:below,color:"#dc2626"},
+  ].filter(i=>i.value>0);
+
+  const revByDir=[
+    {label:"Мероприятия",value:rev_ev,color:"#2563eb"},
+    {label:"Шатры",value:rev_te,color:"#e02020"},
+  ].filter(i=>i.value>0);
+
+  const wfItems=[
+    {l:"Выручка с НДС",v:rev_total,color:"#2563eb"},
+    {l:"− НДС",v:nds_amt,color:"#94a3b8"},
+    {l:"= Выручка без НДС",v:rev_nonds,color:"#3b82f6"},
+    {l:"− Прямые расходы",v:direct,color:"#dc2626"},
+    {l:"= Валовая прибыль",v:grossProfit,color:grossProfit>=0?GP:RP},
+    {l:"− Коммерческие",v:comm,color:"#7c3aed"},
+    {l:"− Адм. расходы",v:adm_total,color:"#0891b2"},
+    {l:"= Операц. прибыль",v:opProfit,color:opProfit>=0?GP:RP},
+    {l:"− Ниже операц.",v:below,color:"#dc2626"},
+    {l:"= Чистая прибыль",v:netProfit,color:netProfit>=0?GP:RP},
+  ];
+  const wfMax=Math.max(...wfItems.map(i=>Math.abs(i.v)),1);
+
+  const saveLink=useCallback(()=>{
+    const data={period,nds,rev_events,rev_tents,cost_tents,pct_org,fot_sales,pct_bonus,
+      fot_comm,pct_comm_other,a_rent,a_util,a_sw,a_bank,a_repair,a_security,a_acc,
+      a_ndfl,a_ins,a_naimix,a_fin,a_fot_adm,a_hr,a_train,
+      pct_var_adm,pct_unexp,b_interest,pct_tax,b_usn};
+    const enc=encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(data)))));
+    const url=window.location.origin+window.location.pathname+"?d="+enc;
+    navigator.clipboard.writeText(url).then(()=>{setCopied(true);setTimeout(()=>setCopied(false),2500);})
+      .catch(()=>window.prompt("Скопируй ссылку:",url));
+  },[period,nds,rev_events,rev_tents,cost_tents,pct_org,fot_sales,pct_bonus,
+    fot_comm,pct_comm_other,a_rent,a_util,a_sw,a_bank,a_repair,a_security,a_acc,
+    a_ndfl,a_ins,a_naimix,a_fin,a_fot_adm,a_hr,a_train,
+    pct_var_adm,pct_unexp,b_interest,pct_tax,b_usn]);
+
+  return h("div",null,
+
+    // HEADER
+    h("header",{className:"header"},
+      h("img",{
+        src:"https://i.1.creatium.io/plp/f1.lpcdn.site/fa01ddb5ee62ccb39d32fbf8c35f707f/8c3b707b57dd1ec8e50f7122be4d8bf0.png",
+        alt:"Mastermind",className:"header-logo",
+        onError:e=>{e.target.style.display="none"}
+      }),
+      h("div",{className:"header-divider"}),
+      h("div",{className:"header-info"},
+        h("div",{className:"header-title"},"Финансовая модель"),
+        h("div",{className:"header-sub"},"Мероприятия & Шатры")
+      ),
+      h("div",{className:"period-wrap"},
+        h("button",{className:"period-btn"+(period==="month"?" active":""),onClick:()=>setPeriod("month")},"Месяц"),
+        h("button",{className:"period-btn"+(period==="year"?" active":""),onClick:()=>setPeriod("year")},"Год")
+      )
+    ),
+
+    h("div",{className:"layout"},
+
+      // ====== ЛЕВАЯ ПАНЕЛЬ ======
+      h("div",{className:"left"},
+
+        h("div",{className:"sec"},"НДС"),
+        h("div",{className:"row",style:{marginBottom:2}},
+          h("span",{className:"sr-lbl"},"Ставка НДС"),
+          h("span",{className:"sv"},nds+"%"),
+          h("span",{className:"cv"},fmt(nds_amt,true))
+        ),
+        h("input",{type:"range",min:0,max:30,step:1,value:nds,onChange:e=>setNds(+e.target.value),style:{marginBottom:8}}),
+
+        h("div",{className:"sec"},"Выручка"),
+        h(NR,{label:"Мероприятия, ₽",value:rev_events,onChange:setRevEvents}),
+        h(NR,{label:"Шатры, ₽",value:rev_tents,onChange:setRevTents}),
+
+        h("div",{className:"sec"},"Прямые расходы"),
+        h(NR,{label:"Расходы на шатры, ₽",value:cost_tents,onChange:setCostTents}),
+        h(SR,{label:"Организация мероприятий, % выр.мер.",value:pct_org,onChange:setPctOrg,max:80,cv:c_org}),
+        h(NR,{label:"ФОТ отдела реализации, ₽",value:fot_sales,onChange:setFotSales}),
+        h(SR,{label:"Бонусы за проект, % выр.мер.",value:pct_bonus,onChange:setPctBonus,max:20,cv:c_bonus}),
+
+        h("div",{className:"sec"},"Коммерческие расходы"),
+        h(NR,{label:"ФОТ коммерческого отдела, ₽",value:fot_comm,onChange:setFotComm}),
+        h(SR,{label:"Прочие коммерческие, % общей выр.",value:pct_comm_other,onChange:setPctCommOther,max:20,cv:c_comm_other}),
+
+        h("div",{className:"sec"},"Постоянные административные расходы"),
+        h(NR,{label:"Аренда офиса, ₽",value:a_rent,onChange:setARent}),
+        h(NR,{label:"Коммунальные услуги, ₽",value:a_util,onChange:setAUtil}),
+        h(NR,{label:"ПО (интернет, связь), ₽",value:a_sw,onChange:setASw}),
+        h(NR,{label:"Комиссия банка, ₽",value:a_bank,onChange:setABank}),
+        h(NR,{label:"Ремонт оборудования, ₽",value:a_repair,onChange:setARepair}),
+        h(NR,{label:"Охрана и видеонаблюдение, ₽",value:a_security,onChange:setASecurity}),
+        h(NR,{label:"Бухгалтерские услуги, ₽",value:a_acc,onChange:setAAcc}),
+        h(NR,{label:"НДФЛ, ₽",value:a_ndfl,onChange:setANdfl}),
+        h(NR,{label:"Страховые взносы, ₽",value:a_ins,onChange:setAIns}),
+        h(NR,{label:"Комиссия Наймикс, ₽",value:a_naimix,onChange:setANaimix}),
+        h(NR,{label:"Услуги финменеджера, ₽",value:a_fin,onChange:setAFin}),
+        h(NR,{label:"ФОТ адм. персонала, ₽",value:a_fot_adm,onChange:setAFotAdm}),
+        h(NR,{label:"HR отдел, ₽",value:a_hr,onChange:setAHr}),
+        h(NR,{label:"Обучение сотрудников, ₽",value:a_train,onChange:setATrain}),
+
+        h("div",{className:"sec"},"Переменные и непредвиденные"),
+        h(SR,{label:"Переменные адм. расходы, % общей выр.",value:pct_var_adm,onChange:setPctVarAdm,max:15,cv:admVar}),
+        h(SR,{label:"Непредвиденные расходы, % общей выр.",value:pct_unexp,onChange:setPctUnexp,max:10,cv:admUnexp}),
+
+        h("div",{className:"sec"},"Ниже операционной прибыли"),
+        h(NR,{label:"Проценты по кредитам, ₽",value:b_interest,onChange:setBInterest}),
+        h(SR,{label:"Налог на прибыль, % общей выр.",value:pct_tax,onChange:setPctTax,max:30,cv:c_tax}),
+        h(NR,{label:"УСН расчётный, ₽",value:b_usn,onChange:setBUsn}),
+      ),
+
+      // ====== ПРАВАЯ ПАНЕЛЬ ======
+      h("div",{className:"right"},
+
+        h("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}},
+          h("span",{style:{fontSize:13,fontWeight:700,color:"var(--text)"}},"Дашборд"),
+          h("span",{style:{
+            fontSize:11,padding:"3px 12px",borderRadius:20,fontWeight:600,
+            background:period==="year"?"#2563eb":"#eff6ff",
+            color:period==="year"?"#fff":"#2563eb",
+            border:"1px solid "+(period==="year"?"#2563eb":"#bfdbfe")
+          }},period==="year"?"Годовой прогноз":"Месячный план")
+        ),
+
+        // KPI
+        h("div",{className:"kg"},
+          h("div",{className:"kc",style:{gridColumn:"1/-1",borderLeft:"3px solid #2563eb"}},
+            h("div",{className:"kl"},"Общая выручка с НДС"),
+            h("div",{className:"kv",style:{fontSize:22}},fmt(rev_total,true)),
+            h("div",{className:"ks"},"без НДС: "+fmt(rev_nonds,true)+"  ·  НДС: "+fmt(nds_amt,true))
+          ),
+          h("div",{className:"kc",style:{borderLeft:"3px solid "+(grossProfit>=0?"#16a34a":"#dc2626")}},
+            h("div",{className:"kl"},"Валовая прибыль"),
+            h("div",{className:"kv",style:{color:grossProfit>=0?GP:RP}},fmt(grossProfit,true)),
+            h("div",{className:"ks"},"Маржа: "+fp(grossMargin))
+          ),
+          h("div",{className:"kc",style:{borderLeft:"3px solid "+(opProfit>=0?"#16a34a":"#dc2626")}},
+            h("div",{className:"kl"},"Операц. прибыль"),
+            h("div",{className:"kv",style:{color:opProfit>=0?GP:RP}},fmt(opProfit,true)),
+            h("div",{className:"ks"},"Маржа: "+fp(opMargin))
+          ),
+          h("div",{className:"kc",style:{gridColumn:"1/-1",borderLeft:"3px solid "+(netProfit>=0?"#16a34a":"#dc2626")}},
+            h("div",{className:"kl"},"Чистая прибыль"),
+            h("div",{className:"kv",style:{fontSize:22,color:netProfit>=0?GP:RP}},fmt(netProfit,true)),
+            h("div",{className:"ks"},"Чистая маржа: "+fp(netMargin))
+          )
+        ),
+
+        // Направления
+        h("div",{className:"cc"},
+          h("div",{className:"ct"},h("div",{className:"ct-line"}),"Сравнение направлений"),
+          h("table",{className:"dtable"},
+            h("thead",null,
+              h("tr",null,
+                ...[["Направление"],["Выручка"],["Вал. прибыль"],["Вал.%"],["Чистая"],["Чист.%"]].map(([t])=>
+                  h("th",{key:t},t))
+              )
+            ),
+            h("tbody",null,
+              ...[
+                {icon:"🎪",name:"Мероприятия",rev:rev_ev,gross:ev_gross,net:ev_net},
+                {icon:"⛺",name:"Шатры",rev:rev_te,gross:te_gross,net:te_net},
+              ].map(d=>h("tr",{key:d.name},
+                h("td",null,h("span",{style:{marginRight:5}},d.icon),d.name),
+                h("td",null,fmt(d.rev,true)),
+                h("td",{style:{color:d.gross>=0?GP:RP,fontWeight:600}},fmt(d.gross,true)),
+                h("td",null,d.rev>0?h("span",{style:badgeStyle(d.gross,d.rev)},fp(d.gross/d.rev*100)):"—"),
+                h("td",{style:{color:d.net>=0?GP:RP,fontWeight:700}},fmt(d.net,true)),
+                h("td",null,d.rev>0?h("span",{style:badgeStyle(d.net,d.rev)},fp(d.net/d.rev*100)):"—")
+              ))
+            )
+          ),
+          h("div",{style:{marginTop:12,display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}},
+            ...[
+              {name:"🎪 Мероприятия",val:rev_ev,color:"#2563eb"},
+              {name:"⛺ Шатры",val:rev_te,color:"#e02020"}
+            ].map(({name,val,color})=>{
+              const pct=rev_total?val/rev_total*100:0;
+              return h("div",{key:name},
+                h("div",{style:{display:"flex",justifyContent:"space-between",fontSize:11,marginBottom:3}},
+                  h("span",{style:{color:"var(--text2)"}},name),
+                  h("span",{style:{fontWeight:700,color}},pct.toFixed(0)+"%")
+                ),
+                h("div",{style:{height:5,background:"var(--bg3)",borderRadius:3,overflow:"hidden"}},
+                  h("div",{style:{width:pct+"%",height:"100%",background:color,borderRadius:3,transition:"width .3s"}})),
+                h("div",{style:{fontSize:10,color:"var(--text3)",marginTop:2}},fmt(val,true))
+              );
+            })
+          )
+        ),
+
+        // Структура выручки
+        revByDir.length>0&&h("div",{className:"cc"},
+          h("div",{className:"ct"},h("div",{className:"ct-line"}),"Структура выручки"),
+          h("div",{style:{display:"grid",gridTemplateColumns:"150px 1fr",gap:16,alignItems:"center"}},
+            h(DonutChart,{data:revByDir,centerLabel:"Выручка"}),
+            h("div",null,...revByDir.map(({label,value,color})=>{
+              const total=revByDir.reduce((s,d)=>s+d.value,0);
+              const pct=total>0?value/total*100:0;
+              return h("div",{key:label,style:{marginBottom:10}},
+                h("div",{style:{display:"flex",justifyContent:"space-between",fontSize:11,marginBottom:3}},
+                  h("span",{style:{display:"flex",alignItems:"center",gap:5,color:"var(--text2)"}},
+                    h("span",{style:{width:8,height:8,borderRadius:2,background:color,display:"inline-block"}}),label),
+                  h("span",{style:{fontWeight:700,color}},pct.toFixed(0)+"%")
+                ),
+                h("div",{style:{height:5,background:"var(--bg3)",borderRadius:3,overflow:"hidden"}},
+                  h("div",{style:{width:pct+"%",height:"100%",background:color,borderRadius:3}})),
+                h("div",{style:{fontSize:10,color:"var(--text3)",marginTop:2}},fmt(value,true))
+              );
+            }))
+          )
+        ),
+
+        // Структура расходов
+        costStruct.length>0&&h("div",{className:"cc"},
+          h("div",{className:"ct"},h("div",{className:"ct-line"}),"Структура расходов"),
+          h("div",{style:{display:"grid",gridTemplateColumns:"150px 1fr",gap:16,alignItems:"center"}},
+            h(DonutChart,{data:costStruct,centerLabel:"Расходы"}),
+            h("div",null,...costStruct.map(({label,value,color})=>{
+              const total=costStruct.reduce((s,d)=>s+d.value,0);
+              const pct=total>0?value/total*100:0;
+              return h("div",{key:label,style:{marginBottom:5}},
+                h("div",{style:{display:"flex",justifyContent:"space-between",fontSize:11,marginBottom:2}},
+                  h("span",{style:{display:"flex",alignItems:"center",gap:5,color:"var(--text2)"}},
+                    h("span",{style:{width:8,height:8,borderRadius:2,background:color,display:"inline-block"}}),label),
+                  h("span",{style:{fontSize:10,color:"var(--text3)"}},pct.toFixed(0)+"%")
+                ),
+                h("div",{style:{height:4,background:"var(--bg3)",borderRadius:3,overflow:"hidden"}},
+                  h("div",{style:{width:pct+"%",height:"100%",background:color,borderRadius:3}}))
+              );
+            }))
+          )
+        ),
+
+        // Сводный пончик
+        rev_total>0&&h("div",{className:"cc"},
+          h("div",{className:"ct"},h("div",{className:"ct-line"}),"Выручка / расходы / прибыль"),
+          h("div",{style:{display:"grid",gridTemplateColumns:"150px 1fr",gap:16,alignItems:"center"}},
+            h(DonutChart,{data:[
+              {label:"Чистая прибыль",value:Math.max(netProfit,0),color:"#16a34a"},
+              {label:"Все расходы",value:direct+comm+adm_total+below,color:"#2563eb"},
+              {label:"НДС",value:nds_amt,color:"#94a3b8"},
+            ].filter(i=>i.value>0),centerLabel:"ТО"}),
+            h("div",null,...[
+              {label:"Выручка (ТО)",value:rev_total,color:"#2563eb"},
+              {label:"НДС к уплате",value:nds_amt,color:"#94a3b8"},
+              {label:"Все расходы",value:direct+comm+adm_total+below,color:"#dc2626"},
+              {label:"Чистая прибыль",value:netProfit,color:netProfit>=0?"#16a34a":"#dc2626"},
+            ].map(({label,value,color})=>
+              h("div",{key:label,style:{marginBottom:7}},
+                h("div",{style:{display:"flex",justifyContent:"space-between",fontSize:11}},
+                  h("span",{style:{display:"flex",alignItems:"center",gap:5,color:"var(--text2)"}},
+                    h("span",{style:{width:8,height:8,borderRadius:2,background:color,display:"inline-block"}}),label),
+                  h("span",{style:{fontWeight:600,color}},fmt(value,true))
+                )
+              )
+            ))
+          )
+        ),
+
+        // Каскад
+        h("div",{className:"cc"},
+          h("div",{className:"ct"},h("div",{className:"ct-line"}),"Каскад P&L"),
+          ...wfItems.map(({l,v,color})=>h(WFB,{key:l,label:l,value:v,color,maxV:wfMax}))
+        ),
+
+        // P&L таблица
+        h("div",{className:"cc"},
+          h("div",{className:"ct"},h("div",{className:"ct-line"}),"Отчёт о прибылях и убытках"),
+          h(PLR,{label:"(+) Выручка с НДС",value:rev_total}),
+          h(PLR,{label:"(−) НДС ("+nds+"% от выручки)",value:-nds_amt,indent:true}),
+          h(PLR,{label:"= Выручка без НДС",value:rev_nonds,bold:true}),
+          h("div",{style:{height:6}}),
+          h("div",{style:{fontSize:10,color:"var(--text3)",fontWeight:700,padding:"3px 0",borderBottom:".5px solid var(--border)",letterSpacing:".05em"}},"ПРЯМЫЕ РАСХОДЫ"),
+          h(PLR,{label:"(−) Расходы на шатры",value:-c_tents,indent:true}),
+          h(PLR,{label:"(−) Организация мероприятий",value:-c_org,indent:true}),
+          h(PLR,{label:"(−) ФОТ отдела реализации",value:-c_fot_sales,indent:true}),
+          h(PLR,{label:"(−) Бонусы за проект",value:-c_bonus,indent:true}),
+          h("div",{style:{height:4}}),
+          h(PLR,{label:"ВАЛОВАЯ ПРИБЫЛЬ",value:grossProfit,bold:true}),
+          h("div",{style:{fontSize:10,color:"var(--text3)",textAlign:"right",marginBottom:4}},"Маржа: "+fp(grossMargin)),
+          h("div",{style:{height:6}}),
+          h("div",{style:{fontSize:10,color:"var(--text3)",fontWeight:700,padding:"3px 0",borderBottom:".5px solid var(--border)",letterSpacing:".05em"}},"КОММЕРЧЕСКИЕ РАСХОДЫ"),
+          h(PLR,{label:"(−) ФОТ коммерческого отдела",value:-c_fot_comm,indent:true}),
+          h(PLR,{label:"(−) Прочие коммерческие",value:-c_comm_other,indent:true}),
+          h("div",{style:{height:6}}),
+          h("div",{style:{fontSize:10,color:"var(--text3)",fontWeight:700,padding:"3px 0",borderBottom:".5px solid var(--border)",letterSpacing:".05em"}},"АДМИНИСТРАТИВНЫЕ РАСХОДЫ"),
+          h(PLR,{label:"(−) Постоянные адм.",value:-admFixed,indent:true}),
+          h(PLR,{label:"(−) Переменные адм.",value:-admVar,indent:true}),
+          h(PLR,{label:"(−) Непредвиденные",value:-admUnexp,indent:true}),
+          h("div",{style:{height:4}}),
+          h(PLR,{label:"ОПЕРАЦИОННАЯ ПРИБЫЛЬ",value:opProfit,bold:true}),
+          h("div",{style:{fontSize:10,color:"var(--text3)",textAlign:"right",marginBottom:4}},"Маржа: "+fp(opMargin)),
+          h("div",{style:{height:6}}),
+          h("div",{style:{fontSize:10,color:"var(--text3)",fontWeight:700,padding:"3px 0",borderBottom:".5px solid var(--border)",letterSpacing:".05em"}},"НИЖЕ ОПЕРАЦИОННОЙ ПРИБЫЛИ"),
+          h(PLR,{label:"(−) Проценты по кредитам",value:-c_interest,indent:true}),
+          h(PLR,{label:"(−) Налог на прибыль ("+fp(pct_tax)+")",value:-c_tax,indent:true}),
+          h(PLR,{label:"(−) УСН расчётный",value:-c_usn,indent:true}),
+          h("div",{style:{height:4}}),
+          h(PLR,{label:"ЧИСТАЯ ПРИБЫЛЬ",value:netProfit,bold:true}),
+          h("div",{style:{fontSize:10,color:"var(--text3)",textAlign:"right",marginTop:2}},"Чистая маржа: "+fp(netMargin))
+        ),
+
+        h("div",{className:"footer"},"Mastermind BTL Agency · Финансовая модель · Мероприятия & Шатры")
+      )
+    )
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(h(App));
+</script>
+</body>
+</html>
